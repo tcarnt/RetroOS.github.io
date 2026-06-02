@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retro OS v1.90-Beta - RelaxOS Development Track</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: #3b7a7a;
+            font-family: 'Tahoma', 'Courier New', monospace;
+            font-size: 12px;
+            overflow: hidden;
+            transition: background-color 0.3s ease;
+        }
+
+        #vhsCanvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 9999;
+            pointer-events: none;
+            mix-blend-mode: screen;
+            opacity: 0.85;
+        }
+
+        body::after {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%);
+            z-index: 10000;
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+
+        /* --- BACKDROP LOGO --- */
+        #desktop-logo-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.55;
+        }
+
+        .pixel-house {
+            position: relative;
+            width: 96px;
+            height: 84px;
+            background: transparent;
+        }
+
+        .pixel-house::before {
+            content: '';
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: #1a0f0f;
+            box-shadow: 
+                42px 0px #1a0f0f, 48px 0px #1a0f0f,
+                36px 6px #1a0f0f, 42px 6px #702020, 48px 6px #702020, 54px 6px #1a0f0f,
+                30px 12px #1a0f0f, 36px 12px #903030, 42px 12px #903030, 48px 12px #702020, 54px 12px #702020, 60px 12px #1a0f0f,
+                24px 18px #1a0f0f, 30px 18px #903030, 36px 18px #903030, 42px 18px #903030, 48px 18px #702020, 54px 18px #702020, 60px 18px #702020, 66px 18px #1a0f0f, 72px 18px #1a0f0f, 78px 18px #1a0f0f,
+                18px 24px #1a0f0f, 24px 24px #903030, 30px 24px #903030, 36px 24px #903030, 42px 24px #903030, 48px 24px #702020, 54px 24px #702020, 60px 24px #702020, 66px 24px #702020, 72px 24px #404040, 78px 24px #404040, 84px 24px #1a0f0f,
+                12px 30px #1a0f0f, 18px 30px #903030, 24px 30px #903030, 30px 30px #903030, 36px 30px #903030, 42px 30px #903030, 48px 30px #702020, 54px 30px #702020, 60px 30px #702020, 66px 30px #702020, 72px 30px #404040, 78px 30px #404040, 84px 30px #1a0f0f,
+                6px 36px #1a0f0f, 12px 36px #903030, 18px 36px #d0d0c0, 24px 36px #d0d0c0, 30px 36px #d0d0c0, 36px 36px #d0d0c0, 42px 36px #d0d0c0, 48px 36px #702020, 54px 36px #702020, 60px 36px #702020, 66px 36px #1a0f0f, 72px 36px #1a0f0f, 78px 36px #1a0f0f, 84px 36px #1a0f0f,
+                0px 42px #1a0f0f, 6px 42px #903030, 12px 42px #1a0f0f, 18px 42px #1a0f0f, 24px 42px #1a0f0f, 30px 42px #1a0f0f, 36px 42px #1a0f0f, 42px 42px #1a0f0f, 48px 42px #1a0f0f, 54px 42px #1a0f0f, 60px 42px #1a0f0f, 66px 42px #a0a090, 72px 42px #a0a090, 78px 42px #a0a090, 84px 42px #1a0f0f,
+                0px 48px #1a0f0f, 6px 48px #1a0f0f, 12px 48px #d0d0c0, 18px 48px #d0d0c0, 24px 48px #503020, 30px 48px #503020, 36px 48px #d0d0c0, 42px 48px #d0d0c0, 48px 48px #1a0f0f, 54px 48px #a0a090, 60px 48px #a0a090, 66px 48px #a0a090, 72px 48px #a0a090, 78px 48px #a0a090, 84px 48px #1a0f0f,
+                6px 54px #1a0f0f, 12px 54px #d0d0c0, 18px 54px #d0d0c0, 24px 54px #503020, 30px 54px #503020, 36px 54px #d0d0c0, 42px 54px #d0d0c0, 48px 54px #1a0f0f, 54px 54px #a0a090, 60px 54px #1a0f0f, 66px 54px #1a0f0f, 72px 54px #a0a090, 78px 54px #a0a090, 84px 54px #1a0f0f,
+                6px 60px #1a0f0f, 12px 60px #d0d0c0, 18px 60px #d0d0c0, 24px 60px #503020, 30px 60px #503020, 36px 60px #d0d0c0, 42px 60px #d0d0c0, 48px 60px #1a0f0f, 54px 60px #a0a090, 60px 60px #1a0f0f, 66px 60px #1a0f0f, 72px 60px #a0a090, 78px 60px #a0a090, 84px 60px #1a0f0f,
+                6px 66px #1a0f0f, 12px 66px #d0d0c0, 18px 66px #d0d0c0, 24px 66px #1a0f0f, 30px 66px #1a0f0f, 36px 66px #d0d0c0, 42px 66px #d0d0c0, 48px 66px #1a0f0f, 54px 66px #a0a090, 60px 66px #a0a090, 66px 66px #a0a090, 72px 66px #a0a090, 78px 66px #a0a090, 84px 66px #1a0f0f,
+                6px 72px #1a0f0f, 12px 72px #1a0f0f, 18px 72px #1a0f0f, 24px 72px #1a0f0f, 30px 72px #1a0f0f, 36px 72px #1a0f0f, 42px 72px #1a0f0f, 48px 72px #1a0f0f, 54px 72px #1a0f0f, 60px 72px #1a0f0f, 66px 72px #1a0f0f, 72px 72px #1a0f0f, 78px 72px #1a0f0f, 84px 72px #1a0f0f;
+        }
+
+        .logo-text {
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 13px;
+            letter-spacing: 4px;
+            font-weight: bold;
+            margin-top: 15px;
+            text-shadow: 1px 1px 0px rgba(0,0,0,0.3);
+        }
+
+        /* --- UI WINDOW FRAMEWORK --- */
+        .window {
+            background: #d4d0c8;
+            border-top: 2px solid #fff;
+            border-left: 2px solid #fff;
+            border-right: 2px solid #404040;
+            border-bottom: 2px solid #404040;
+            box-shadow: 1px 1px 0px #000;
+            padding: 2px;
+            position: absolute;
+        }
+
+        .title-bar {
+            background: linear-gradient(90deg, #000080, #1084d0);
+            color: white;
+            padding: 3px 5px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: move;
+        }
+
+        .title-bar-controls button {
+            width: 16px;
+            height: 14px;
+            font-size: 9px;
+            font-weight: bold;
+            background: #d4d0c8;
+            border-top: 1px solid #fff;
+            border-left: 1px solid #fff;
+            border-right: 2px solid #404040;
+            border-bottom: 2px solid #404040;
+            cursor: pointer;
+            text-align: center;
+            line-height: 10px;
+        }
+
+        .window-content {
+            padding: 15px;
+        }
+
+        /* --- LOGIN WINDOW --- */
+        #loginScreen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #2a5a5a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5000;
+        }
+
+        .login-box { width: 340px; }
+
+        .form-group {
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        input[type="password"], input[type="text"], select {
+            padding: 3px;
+            background: #fff;
+            border-top: 2px solid #404040;
+            border-left: 2px solid #404040;
+            border-right: 1px solid #fff;
+            border-bottom: 1px solid #fff;
+            outline: none;
+            width: 170px;
+            font-family: inherit;
+        }
+
+        .btn {
+            padding: 4px 15px;
+            background: #d4d0c8;
+            border-top: 1px solid #fff;
+            border-left: 1px solid #fff;
+            border-right: 2px solid #404040;
+            border-bottom: 2px solid #404040;
+            cursor: pointer;
+            font-family: Tahoma, sans-serif;
+        }
+
+        .btn:active {
+            border-top: 2px solid #404040;
+            border-left: 2px solid #404040;
+            border-right: 1px solid #fff;
+            border-bottom: 1px solid #fff;
+        }
+
+        /* --- ALERTS --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9000;
+        }
+        .dialog-box { width: 320px; }
+
+        /* --- DESKTOP --- */
+        #desktop {
+            width: 100%;
+            height: calc(100% - 30px);
+            position: relative;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            gap: 25px;
+            z-index: 5;
+        }
+
+        .icon {
+            width: 75px;
+            text-align: center;
+            color: white;
+            cursor: pointer;
+            text-shadow: 1px 1px 1px #000;
+            z-index: 10;
+        }
+
+        .icon-pic {
+            width: 32px;
+            height: 32px;
+            margin: 0 auto 5px auto;
+            background: #808080;
+            border: 2px solid #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 11px;
+        }
+
+        #icon-terminal .icon-pic { background: #000; color: #3f3; }
+        #icon-chat .icon-pic { background: #008080; color: #fff; font-size: 14px; }
+        #icon-browser .icon-pic { background: #2060df; color: #fff; font-size: 14px; }
+        #icon-music .icon-pic { background: #9c27b0; color: #fff; font-size: 16px; }
+        #icon-game .icon-pic { background: #228b22; color: #ffcc00; font-size: 16px; }
+        #icon-explorer .icon-pic { background: #cc9900; color: #fff; font-size: 14px; }
+        #icon-notepad .icon-pic { background: #fff; color: #000; font-size: 14px; font-weight: normal; }
+        #icon-control .icon-pic { background: #707070; color: #00ff00; font-size: 12px; }
+
+        .app-window {
+            width: 540px;
+            height: 390px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .window-body-container {
+            flex-grow: 1;
+            height: calc(100% - 22px);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .terminal-body {
+            background: #000;
+            color: #33ff33;
+            font-family: 'Courier New', monospace;
+            height: 100%;
+            padding: 10px;
+            overflow-y: auto;
+            box-shadow: inset 0 0 10px rgba(0,255,0,0.5);
+        }
+
+        /* --- NOTEPAD APP LAYOUT --- */
+        .notepad-textarea {
+            width: 100%;
+            height: 100%;
+            background: #fff;
+            color: #000;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            padding: 8px;
+            border: none;
+            outline: none;
+            resize: none;
+            user-select: text;
+        }
+
+        /* --- CHAT CLIENT --- */
+        .chat-container { display: grid; grid-template-columns: 180px 1fr; height: 100%; background: #fff; }
+        .chat-sidebar { background: #d4d0c8; border-right: 2px solid #808080; padding: 8px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+        .chat-main { display: flex; flex-direction: column; height: 100%; background: #000; }
+        .chat-logs { flex-grow: 1; padding: 10px; overflow-y: auto; font-family: 'Courier New', monospace; color: #fff; display: flex; flex-direction: column; gap: 4px; user-select: text; }
+        .chat-input-row { display: flex; border-top: 2px solid #808080; background: #d4d0c8; padding: 4px; gap: 4px; }
+        .friend-list-box { flex-grow: 1; background: #fff; border: 1px solid #404040; padding: 4px; overflow-y: auto; }
+        .friend-item { padding: 5px 3px; cursor: pointer; border-radius: 2px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
+        .friend-item:hover, .friend-item.active-chat { background: #000080; color: #fff; }
+        .status-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+        .status-online { background: #00ff00; }
+        .status-offline { background: #808080; }
+
+        /* --- MUSIC LAB MATRIX --- */
+        .music-dashboard { display: grid; grid-template-rows: 50px 1fr; height: 100%; background: #1a1a1a; }
+        .music-top-panel { background: #2a2a2a; border-bottom: 2px solid #444; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; }
+        .visualizer-box { width: 140px; height: 34px; background: #000; border: 1px solid #555; }
+        .music-grid { background: #222; padding: 10px; display: grid; grid-template-rows: repeat(4, 1fr); gap: 6px; }
+        .music-row { display: grid; grid-template-columns: 80px repeat(16, 1fr); gap: 4px; align-items: center; }
+        .track-label { color: #e0e0e0; font-weight: bold; font-size: 10px; }
+        .pad { background: #444; height: 100%; border: 2px solid #555; cursor: pointer; border-radius: 3px; }
+        .pad.active { background: #ff007f; box-shadow: 0 0 8px #ff007f; border-color: #ff80bf; }
+        .pad.playing-step { filter: brightness(1.6); }
+
+        /* --- FILE EXPLORER --- */
+        .explorer-container { display: grid; grid-template-columns: 140px 1fr; height: 100%; background: #fff; }
+        .explorer-sidebar { background: #d4d0c8; border-right: 2px solid #808080; padding: 8px; }
+        .explorer-main { padding: 15px; display: flex; gap: 20px; flex-wrap: wrap; align-content: flex-start; }
+        .file-icon { width: 65px; text-align: center; cursor: pointer; }
+        .file-pic { font-size: 24px; margin-bottom: 4px; }
+
+        #taskbar {
+            width: 100%; height: 30px; background: #d4d0c8; border-top: 2px solid #fff;
+            position: absolute; bottom: 0; left: 0; z-index: 4000;
+            display: flex; align-items: center; padding: 2px; justify-content: space-between;
+        }
+
+        .start-button { font-weight: bold; display: flex; align-items: center; gap: 4px; padding: 2px 8px; }
+        .system-tray { border-top: 2px solid #404040; border-left: 2px solid #404040; border-right: 1px solid #fff; border-bottom: 1px solid #fff; padding: 2px 10px; font-weight: bold; color: #404040; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <canvas id="vhsCanvas"></canvas>
+
+    <div id="desktop-logo-container">
+        <div class="pixel-house"></div>
+        <div class="logo-text">RELAXOS v1.90-BETA</div>
+    </div>
+
+    <div id="dialogOverlay" class="modal-overlay hidden">
+        <div class="window dialog-box">
+            <div class="title-bar"><div class="title-bar-text" id="dialogTitle">System Message</div></div>
+            <div class="window-content">
+                <p id="dialogMessage" style="margin-bottom: 15px; line-height: 1.4;"></p>
+                <div id="dialogInputContainer" class="hidden" style="margin-bottom:15px;">
+                    <input type="text" id="dialogCustomInput" style="width:100%;">
+                </div>
+                <div style="text-align: right;" id="dialogActionRow">
+                    <button class="btn" onclick="closeDialogModal()">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="loginScreen">
+        <div class="window login-box">
+            <div class="title-bar"><div class="title-bar-text">Account Configuration</div></div>
+            <div class="window-content">
+                <div style="margin-bottom: 12px; font-style: italic; color: #444;" id="loginBoxPrompt">Loading local OS configuration...</div>
+                <div class="form-group"><label>Handle Name:</label><input type="text" id="usernameInput" autofocus></div>
+                <div class="form-group"><label>Password:</label><input type="password" id="passwordInput"></div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <button class="btn" style="font-size: 10px; color: #555;" onclick="wipeLocalStorageMaster()">Wipe Cache</button>
+                    <button class="btn" id="loginBtn" style="font-weight: bold;">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="desktop">
+        
+        <div class="icon" id="icon-terminal" onclick="openWindow('win-terminal')"><div class="icon-pic">&gt;_</div><div>Terminal</div></div>
+        <div class="icon" id="icon-chat" onclick="openWindow('win-chat')"><div class="icon-pic">💬</div><div>mIRC_Chat</div></div>
+        <div class="icon" id="icon-browser" onclick="openWindow('win-browser')"><div class="icon-pic">🌐</div><div>Internet</div></div>
+        <div class="icon" id="icon-music" onclick="openWindow('win-music')"><div class="icon-pic">🎵</div><div>BeatMaker</div></div>
+        <div class="icon" id="icon-notepad" onclick="openWindow('win-notepad')"><div class="icon-pic">📝</div><div>Notepad</div></div>
+        <div class="icon" id="icon-explorer" onclick="openWindow('win-explorer')"><div class="icon-pic">📁</div><div>Documents</div></div>
+        <div class="icon" id="icon-control" onclick="openWindow('win-control')"><div class="icon-pic">🎛️</div><div>Settings</div></div>
+        <div class="icon" id="icon-game" onclick="openWindow('win-game')"><div class="icon-pic">🦆</div><div>DuckGame</div></div>
+
+        <div class="window app-window hidden" id="win-terminal" style="top: 20px; left: 60px;">
+            <div class="title-bar" onmousedown="dragStart(event, 'win-terminal')">
+                <div class="title-bar-text">Command Line Terminal</div>
+                <div class="title-bar-controls"><button onclick="closeWindow('win-terminal')">X</button></div>
+            </div>
+            <div class="window-body-container">
+                <div class="terminal-body">
+                    <div>System Operating Mainframe Core v1.90-Beta</div>
+                    <div id="terminalWelcomeUser">Welcome back, operator.</div>
+                    <div id="terminalNetId" style="color: #ffff00; font-weight: bold; margin-top: 5px;">Generating Network Routing Node...</div>
+                    <div style="color: #33ff33; margin-top: 10px;">[OK] FILE LOG SUBSYSTEM LOADED SUCCESSFULLY</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="window app-window hidden" id="win-notepad" style="top: 45px; left: 95px; width: 440px; height: 320px;">
+            <div class="title-bar" onmousedown="dragStart(event, 'win-notepad')">
+                <div class="title-bar-text" id="notepadTitleText">Notepad - Untitled.txt</div>
+                <div class="title-bar-controls"><button onclick="closeWindow('win-notepad')">X</button></div>
+            </div>
+            <div style="background:#d4d0c8; padding:4px; border-bottom:1px solid #808080; display:flex; gap:6px;">
+                <button class="btn" onclick="saveTextDocumentFromNotepad()">Save document (.txt)</button>
+                <button class="btn" onclick="document.getElementById('notepadMainArea').value=''">Clear Text</button>
+            </div>
+            <div class="window-body-container">
+                <textarea class="notepad-textarea" id="notepadMainArea" placeholder="Start writing data vectors..."></textarea>
+            </div>
+        </div>
+
+        <div class="window app-window hidden" id="win-control" style="top: 120px; left: 340px; width: 330px; height: 210px;">
+            <div class="title-bar" onmousedown="dragStart(event, 'win-control')">
+                <div class="title-bar-text">Theme Control Panel</div>
+                <div class="title-bar-controls"><button onclick="closeWindow('win-control')">X</button></div>
+            </div>
+            <div class="window-content">
+                <div class="form-group" style="margin-top:10px;">
+                    <label>Desktop Wallpaper Color:</label>
+                    <select id="controlColorSelect" onchange="applyDesktopThemeColor(this.value)">
+                        <option value="#3b7a7a">Classic OS Teal</option>
+                        <option value="#4a4a5a">Windows 95 Slate Grey</option>
+                        <option value="#0d1117">Terminal Pitch Black</option>
+                        <option value="#5d2e7a">Vaporwave Midnight Purple</option>
+                        <option value="#7c3e3e">Retro Mud Maroon</option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin-top:15px;">
+                    <label>CRT Display Scanlines:</label>
+                    <select id="controlVhsSelect" onchange="toggleCrtScanlines(this.value)">
+                        <option value="on">Overlay Signals: Enabled</option>
+                        <option value="off">Overlay Signals: Disabled</option>
+                    </select>
+                </div>
+                <div style="text-align: right; margin-top:20px;">
+                    <button class="btn" onclick="closeWindow('win-control')" style="font-weight:bold;">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="window app-window hidden" id="win-chat" style="top: 60px; left: 130px; width: 580px; height: 380px;">
+            <div class="title-bar" onmousedown="dragStart(event, 'win-chat')">
+                <div class="title-bar-text">mIRC_Chat.exe - Link Status Connected</div>
+                <div class="title-bar-controls"><button onclick="closeWindow('win-chat')">X</button></div>
+            </div>
+            <div class="window-body-container">
+                <div class="chat-container">
+                    <div class="chat-sidebar">
+                        <div style="font-weight: bold; font-size: 10px; color:#404040;">ONLINE CONNECTIONS</div>
+                        <div class="friend-list-box" id="chatFriendList"></div>
+                        <input type="text" id="addFriendInput" style="width: 100%; font-size: 11px;" placeholder="Node Tag...">
+                        <button class="btn" style="padding: 2px 0; font-size: 11px; width: 100%;" onclick="handleAddFriendAction()">Add Friend</button>
+                    </div>
+                    <div class="chat-main">
+                        <div class="chat-logs" id="chatLogsPane">
+                            <div style="color: #555; font-style: italic; text-align: center; margin-top: 50px;">Roster connection frame idle.</div>
+                        </div>
+                        <div class="chat-input-row">
+                            <input type="text" id="chatMessageField" style="flex-grow: 1; font-family: monospace;" placeholder="Transmit text string..." disabled>
+                            <button class="btn" id="chatSendBtn" onclick="dispatchUserChatMessage()" disabled>Send</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="window app-window hidden" id="win-browser" style="top: 80px; left: 190px;">
+            <div class="title-bar" onmousedown="dragStart(event, 'win-browser')">
+                <div class="title-bar-text">NetNavigator Explorer 4.0</div>
+                <div class="title-bar-controls"><button onclick="closeWindow('win-browser')">X</button></div>
+            </div>
+            <div class="window-body-container">
+                <iframe src="https://www.google.com/search?igu=1" style="width:100%; height:100%; border:none; background:#fff;"></iframe>
+            </div>
+        </div>
+
+        <div class="window app-window hidden" id="win-music" style="top: 100px; left: 220px; width: 680px; height: 310px;">
+            <div class="title-bar" onmousedown="dragStart(event, 'win-music')">
+                <div class="title-bar-text">Retro Drum Machine Synth Suite</div>
+                <div class="title-bar-controls"><button onclick="closeWindow('win-music')">X</button></div>
+            </div>
+            <div style="background:#d4d0c8; padding:4px; border-bottom:1px solid #808080; display:flex; gap:6px;">
+                <button class="btn" id="synthPlayBtn" onclick="toggleSynthEngine()">Play Loop</button>
+                <button class="btn" onclick="promptSaveTrackToOS()">Save file (.mp4)</button>
+                <button class="btn" onclick="clearSynthGrid()">Clear Grid</button>
+            </div>
+            <div class="window-body-container">
+                <div class="music-dashboard">
+                    <div class="music-top-panel">
+                        <div style="color:#ff007f; font-weight:bold; font-size:11px;">16-STEP MASTER SEQUENCE MATRIX</div>
+                        <canvas class="visualizer-box" id="musicVisualizer"></canvas>
+                    </div>
+                    <div class="music-grid">
+                        <div class="music-row" data-track="kick"><div class="track-label">KICK DRUM</div></div>
+                        <div class="music-row" data-track="snare"><div class="track-label">SNARE CHOP</div></div>
+                        <div class="music-row" data-track="hat"><div class="track-label">HI-HAT HIT</div></div>
+                        <div class="music-row" data-track="synth"><div class="track-label">LO-FI TONE</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="window app-window hidden" id="win-game" style="top: 140px; left: 270px; width: 400px; height: 340px;">
+            <div class="title-bar" onmousedown="dragStart(event, 'win-game')">
+                <div class="title-bar-text">DuckGame.exe - Arcade Console</div>
+                <div class="title-bar-controls"><button onclick="closeWindow('win-game')">X</button></div>
+            </div>
+            <div class="window-body-container">
+                <iframe src="https://www.retrogames.cc/embed/40237-duck-hunt-pc10.html" style="width:100%; height:100%; border:none; background:#000;"></iframe>
+            </div>
+        </div>
+
+        <div class="window app-window hidden" id="win-explorer" style="top: 150px; left: 250px; width: 480px; height: 290px;">
+            <div class="title-bar" onmousedown="dragStart(event, 'win-explorer')">
+                <div class="title-bar-text">File Explorer - Virtual HDD Root</div>
+                <div class="title-bar-controls"><button onclick="closeWindow('win-explorer')">X</button></div>
+            </div>
+            <div class="window-body-container">
+                <div class="explorer-container">
+                    <div class="explorer-sidebar">
+                        <div style="font-weight: bold; font-size:11px;">📁 C:/ Storage Drive</div>
+                        <div style="padding-left:10px; margin-top:5px; color:#000080; font-weight:bold;">└ 📁 User Documents</div>
+                    </div>
+                    <div class="explorer-main" id="explorerMainView"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="taskbar">
+        <button class="btn start-button"><span>田</span> Start</button>
+        <div class="system-tray" id="clockDisplay">00:00</div>
+    </div>
+
+    <script>
+        let virtualFileHDD = [];
+        let peer = null, activeConnections = {}, networkContacts = [], activelySelectedChatContactId = null;
+        let currentUserProfileName = "Operator", userNetCodeSignature = "";
+
+        const usernameInput = document.getElementById('usernameInput');
+        const passwordInput = document.getElementById('passwordInput');
+        const loginBtn = document.getElementById('loginBtn');
+        const loginScreen = document.getElementById('loginScreen');
+
+        // Dialog Modal Engine
+        function showRetroAlert(title, message) {
+            document.getElementById('dialogTitle').innerText = title;
+            document.getElementById('dialogMessage').innerText = message;
+            document.getElementById('dialogInputContainer').classList.add('hidden');
+            document.getElementById('dialogActionRow').innerHTML = `<button class="btn" onclick="closeDialogModal()">OK</button>`;
+            document.getElementById('dialogOverlay').classList.remove('hidden');
+        }
+
+        function showRetroPrompt(title, message, callback) {
+            document.getElementById('dialogTitle').innerText = title;
+            document.getElementById('dialogMessage').innerText = message;
+            document.getElementById('dialogCustomInput').value = "";
+            document.getElementById('dialogInputContainer').classList.remove('hidden');
+            document.getElementById('dialogActionRow').innerHTML = `
+                <button class="btn" id="promptBtnOk" style="margin-right:5px; font-weight:bold;">Write File</button>
+                <button class="btn" onclick="closeDialogModal()">Cancel</button>
+            `;
+            document.getElementById('promptBtnOk').onclick = () => {
+                let val = document.getElementById('dialogCustomInput').value.trim();
+                closeDialogModal();
+                if(val) callback(val);
+            };
+            document.getElementById('dialogOverlay').classList.remove('hidden');
+        }
+
+        function showRetroConfirm(title, message, onAccept, onReject) {
+            document.getElementById('dialogTitle').innerText = title;
+            document.getElementById('dialogMessage').innerText = message;
+            document.getElementById('dialogInputContainer').classList.add('hidden');
+            document.getElementById('dialogActionRow').innerHTML = `
+                <button class="btn" id="modalConfirmYes" style="margin-right:5px; font-weight:bold;">Yes</button>
+                <button class="btn" id="modalConfirmNo">No</button>
+            `;
+            document.getElementById('modalConfirmYes').onclick = () => { closeDialogModal(); onAccept(); };
+            document.getElementById('modalConfirmNo').onclick = () => { closeDialogModal(); onReject(); };
+            document.getElementById('dialogOverlay').classList.remove('hidden');
+        }
+
+        function closeDialogModal() { document.getElementById('dialogOverlay').classList.add('hidden'); }
+
+        function setupMusicTrackPads() {
+            const rows = document.querySelectorAll('.music-row');
+            rows.forEach(row => {
+                for (let i = 0; i < 16; i++) {
+                    const pad = document.createElement('div');
+                    pad.className = 'pad';
+                    pad.onclick = () => pad.classList.toggle('active');
+                    row.appendChild(pad);
+                }
+            });
+        }
+
+        // --- THEME & REHYDRATION SETTING METHODS ---
+        function applyDesktopThemeColor(color) {
+            document.body.style.backgroundColor = color;
+            localStorage.setItem('relaxOS_theme_color', color);
+        }
+
+        function toggleCrtScanlines(state) {
+            const scanlines = document.getElementById('vhsCanvas');
+            if(state === 'off') {
+                scanlines.style.display = 'none';
+            } else {
+                scanlines.style.display = 'block';
+            }
+            localStorage.setItem('relaxOS_theme_scanlines', state);
+        }
+
+        function auditSystemAccessState() {
+            const registeredUser = localStorage.getItem('retroOS_username');
+            if (registeredUser) { usernameInput.value = registeredUser; }
+
+            // Rehydrate custom user graphics
+            const storedColor = localStorage.getItem('relaxOS_theme_color');
+            if(storedColor) {
+                document.body.style.backgroundColor = storedColor;
+                document.getElementById('controlColorSelect').value = storedColor;
+            }
+            const storedScanlines = localStorage.getItem('relaxOS_theme_scanlines');
+            if(storedScanlines) {
+                toggleCrtScanlines(storedScanlines);
+                document.getElementById('controlVhsSelect').value = storedScanlines;
+            }
+
+            const savedFiles = localStorage.getItem('relaxOS_v1_storage');
+            if (savedFiles) {
+                try { virtualFileHDD = JSON.parse(savedFiles); } catch(e) { virtualFileHDD = []; }
+            }
+            renderVirtualExplorerFiles();
+            loadSavedFriendsFromDatabase();
+        }
+
+        loginBtn.addEventListener('click', () => {
+            const enteredUser = usernameInput.value.trim();
+            if (!enteredUser) return;
+
+            localStorage.setItem('retroOS_username', enteredUser);
+            currentUserProfileName = enteredUser;
+
+            let hash = 0;
+            for (let i = 0; i < enteredUser.length; i++) hash = enteredUser.charCodeAt(i) + ((hash << 5) - hash);
+            userNetCodeSignature = `NET-${Math.abs(hash).toString(16).toUpperCase().substring(0, 4)}`;
+
+            loginScreen.classList.add('hidden');
+            document.getElementById('terminalWelcomeUser').innerText = `Welcome to the core mainframe, ${currentUserProfileName}.`;
+            openWindow('win-music');
+            initializePeerNetworkEngine();
+        });
+
+        // --- NOTEPAD STORAGE ENGINE CORE ---
+        function saveTextDocumentFromNotepad() {
+            const textContent = document.getElementById('notepadMainArea').value;
+            showRetroPrompt("Save Text File", "Enter a name for your data record document:", (filename) => {
+                if(!filename.endsWith('.txt')) filename += '.txt';
+
+                const textFileObject = {
+                    name: filename,
+                    type: 'text/plain',
+                    data: textContent
+                };
+
+                virtualFileHDD.push(textFileObject);
+                localStorage.setItem('relaxOS_v1_storage', JSON.stringify(virtualFileHDD));
+                renderVirtualExplorerFiles();
+                document.getElementById('notepadTitleText').innerText = `Notepad - ${filename}`;
+                showRetroAlert("Writer Success", `Document successfully saved to storage sector as "${filename}".`);
+            });
+        }
+
+        // --- MUSIC LAB SEQUENCE LOOPS ---
+        let synthInterval = null, isSynthPlaying = false, synthCurrentStep = 0;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const visCanvas = document.getElementById('musicVisualizer'); const visCtx = visCanvas.getContext('2d');
+
+        function playSynthFrequencies(frequency, type, duration) {
+            const osc = audioCtx.createOscillator(); const gainNode = audioCtx.createGain();
+            osc.type = type; osc.frequency.value = frequency;
+            gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gainNode); gainNode.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + duration);
+            visCtx.fillStyle = '#ff007f'; visCtx.fillRect(0, 0, visCanvas.width, visCanvas.height);
+        }
+
+        function runVisualizerUpdate() {
+            visCtx.fillStyle = 'rgba(0,0,0,0.15)'; visCtx.fillRect(0, 0, visCanvas.width, visCanvas.height);
+            visCtx.strokeStyle = '#ff007f'; visCtx.beginPath(); visCtx.moveTo(0, visCanvas.height/2);
+            for(let i=0; i<visCanvas.width; i+=4) {
+                let y = (visCanvas.height/2) + (isSynthPlaying ? (Math.random() - 0.5) * 12 : 0);
+                visCtx.lineTo(i, y);
+            }
+            visCtx.stroke(); requestAnimationFrame(runVisualizerUpdate);
+        }
+
+        function triggerSynthAudioStep() {
+            const rows = document.querySelectorAll('.music-row');
+            rows.forEach(row => {
+                const trackType = row.getAttribute('data-track'); const pads = row.querySelectorAll('.pad');
+                pads.forEach((pad, idx) => {
+                    if(idx === synthCurrentStep) pad.classList.add('playing-step');
+                    else pad.classList.remove('playing-step');
+                });
+
+                if (pads[synthCurrentStep].classList.contains('active')) {
+                    if (trackType === 'kick') playSynthFrequencies(65, 'sine', 0.22);
+                    if (trackType === 'snare') playSynthFrequencies(280, 'triangle', 0.15);
+                    if (trackType === 'hat') playSynthFrequencies(800, 'square', 0.04);
+                    if (trackType === 'synth') playSynthFrequencies(330, 'sawtooth', 0.3);
+                }
+            });
+            synthCurrentStep = (synthCurrentStep + 1) % 16;
+        }
+
+        function toggleSynthEngine() {
+            if (isSynthPlaying) {
+                clearInterval(synthInterval); document.getElementById('synthPlayBtn').innerText = "Play Loop";
+                document.querySelectorAll('.pad').forEach(p => p.classList.remove('playing-step'));
+                isSynthPlaying = false;
+            } else {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                synthCurrentStep = 0; synthInterval = setInterval(triggerSynthAudioStep, 160);
+                document.getElementById('synthPlayBtn').innerText = "Stop Loop";
+                isSynthPlaying = true;
+            }
+        }
+
+        function clearSynthGrid() { document.querySelectorAll('.pad').forEach(p => p.classList.remove('active')); }
+
+        function promptSaveTrackToOS() {
+            showRetroPrompt("Export Track", "Enter track audio target string name:", (filename) => {
+                if(!filename.endsWith('.mp4')) filename += '.mp4';
+                let gridData = {};
+                document.querySelectorAll('.music-row').forEach(row => {
+                    let type = row.getAttribute('data-track'); let states = [];
+                    row.querySelectorAll('.pad').forEach(pad => states.push(pad.classList.contains('active')));
+                    gridData[type] = states;
+                });
+                virtualFileHDD.push({ name: filename, type: 'audio/mp4-sequence', data: gridData });
+                localStorage.setItem('relaxOS_v1_storage', JSON.stringify(virtualFileHDD));
+                renderVirtualExplorerFiles();
+                showRetroAlert("Disk Status", `Sequence data saved to cluster link: ${filename}`);
+            });
+        }
+
+        // --- POLYMORPHIC DISK EXPLORER CORE ---
+        function renderVirtualExplorerFiles() {
+            const container = document.getElementById('explorerMainView'); container.innerHTML = '';
+            if(virtualFileHDD.length === 0) {
+                container.innerHTML = '<div style="color:#808080; font-style:italic; padding:10px;">User directory empty.</div>';
+                return;
+            }
+
+            virtualFileHDD.forEach((file, index) => {
+                const iconDiv = document.createElement('div');
+                iconDiv.className = 'file-icon';
+                const isText = file.type === 'text/plain';
+                
+                iconDiv.onclick = () => {
+                    if(isText) {
+                        document.getElementById('notepadMainArea').value = file.data;
+                        document.getElementById('notepadTitleText').innerText = `Notepad - ${file.name}`;
+                        openWindow('win-notepad');
+                    } else {
+                        clearSynthGrid();
+                        document.querySelectorAll('.music-row').forEach(row => {
+                            let type = row.getAttribute('data-track'); let states = file.data[type];
+                            if(states) {
+                                let pads = row.querySelectorAll('.pad');
+                                pads.forEach((pad, i) => { if(states[i]) pad.classList.add('active'); });
+                            }
+                        });
+                        openWindow('win-music');
+                    }
+                };
+
+                iconDiv.innerHTML = `<div class="file-pic">${isText ? '📄' : '🎵'}</div><div style="font-size:11px; word-wrap:break-word;">${file.name}</div>`;
+                container.appendChild(iconDiv);
+            });
+        }
+
+        // --- PEER CHAT LINK HANDLERS ---
+        function loadSavedFriendsFromDatabase() {
+            const savedData = localStorage.getItem('retroOS_friends_list');
+            if (savedData) {
+                try {
+                    networkContacts = JSON.parse(savedData).map(tag => ({
+                        id: tag.toLowerCase(), name: `Peer_${tag.slice(-4)}`, tag: tag, online: false, messages: []
+                    }));
+                } catch(e) { networkContacts = []; }
+            }
+        }
+        function saveFriendToDatabase(tag) {
+            let savedData = localStorage.getItem('retroOS_friends_list');
+            let tagsArray = savedData ? JSON.parse(savedData) : [];
+            if (!tagsArray.includes(tag)) { tagsArray.push(tag); localStorage.setItem('retroOS_friends_list', JSON.stringify(tagsArray)); }
+        }
+        function initializePeerNetworkEngine() {
+            peer = new Peer(userNetCodeSignature);
+            peer.on('open', id => { document.getElementById('terminalNetId').innerText = `Your Live Node Signature: ${id}`; renderFriendListUI(); });
+            peer.on('connection', conn => {
+                conn.on('open', () => {
+                    showRetroConfirm("Pipeline Request", `Incoming link from node [${conn.peer}]. Open chat channel?`, () => {
+                        activeConnections[conn.peer] = conn; setupDataPacketListeners(conn); saveFriendToDatabase(conn.peer);
+                        let existingFriend = networkContacts.find(c => c.tag === conn.peer);
+                        if (existingFriend) existingFriend.online = true;
+                        else networkContacts.push({ id: conn.peer.toLowerCase(), name: `Peer_${conn.peer.slice(-4)}`, tag: conn.peer, online: true, messages: [] });
+                        renderFriendListUI();
+                    }, () => { conn.send({ type: 'REJECT_REQUEST' }); setTimeout(() => conn.close(), 500); });
+                });
+            });
+        }
+
+        function handleAddFriendAction() {
+            const targetTag = document.getElementById('addFriendInput').value.trim().toUpperCase();
+            if (!targetTag || targetTag === userNetCodeSignature) return;
+            let conn = peer.connect(targetTag);
+            conn.on('open', () => {
+                activeConnections[targetTag] = conn; setupDataPacketListeners(conn); saveFriendToDatabase(targetTag);
+                let existingFriend = networkContacts.find(c => c.tag === targetTag);
+                if (existingFriend) existingFriend.online = true;
+                else networkContacts.push({ id: targetTag.toLowerCase(), name: `Peer_${targetTag.slice(-4)}`, tag: targetTag, online: true, messages: [] });
+                renderFriendListUI(); selectActiveChatPartner(targetTag.toLowerCase());
+            });
+            document.getElementById('addFriendInput').value = '';
+        }
+
+        function setupDataPacketListeners(conn) {
+            conn.on('data', data => {
+                if (data.type === 'CHAT_MSG') {
+                    let friend = networkContacts.find(c => c.tag === conn.peer);
+                    if (friend) { friend.messages.push({ sender: "them", text: data.text }); if (activelySelectedChatContactId === friend.id) renderActiveConversationLogs(); }
+                }
+            });
+        }
+
+        function dispatchUserChatMessage() {
+            const field = document.getElementById('chatMessageField'); const text = field.value.trim(); if (!text) return;
+            const activeFriend = networkContacts.find(c => c.id === activelySelectedChatContactId);
+            const connectionInstance = activeConnections[activeFriend.tag];
+            if (connectionInstance) { connectionInstance.send({ type: 'CHAT_MSG', text: text }); activeFriend.messages.push({ sender: "me", text: text }); renderActiveConversationLogs(); }
+            field.value = '';
+        }
+
+        function renderFriendListUI() {
+            const listContainer = document.getElementById('chatFriendList'); listContainer.innerHTML = '';
+            networkContacts.forEach(friend => {
+                const item = document.createElement('div'); item.className = 'friend-item';
+                if (activelySelectedChatContactId === friend.id) item.classList.add('active-chat');
+                item.onclick = () => selectActiveChatPartner(friend.id);
+                item.innerHTML = `<span>${friend.tag}</span><span class="status-dot ${friend.online?'status-online':'status-offline'}"></span>`;
+                listContainer.appendChild(item);
+            });
+        }
+
+        function selectActiveChatPartner(id) { activelySelectedChatContactId = id; renderFriendListUI(); document.getElementById('chatMessageField').disabled = false; document.getElementById('chatSendBtn').disabled = false; renderActiveConversationLogs(); }
+        function renderActiveConversationLogs() {
+            const logsPane = document.getElementById('chatLogsPane'); logsPane.innerHTML = '';
+            const activeFriend = networkContacts.find(c => c.id === activelySelectedChatContactId);
+            if (!activeFriend) return;
+            activeFriend.messages.forEach(msg => {
+                const row = document.createElement('div');
+                row.innerHTML = msg.sender === "me" ? `<span style="color:#00ffff;">&lt;${currentUserProfileName}&gt;</span> ${msg.text}` : `<span style="color:#ff00ff;">&lt;Friend&gt;</span> ${msg.text}`;
+                logsPane.appendChild(row);
+            });
+            logsPane.scrollTop = logsPane.scrollHeight;
+        }
+
+        // --- MOUSE WINDOW POSITION DRAG LOGIC ---
+        let activeDragWin = null, offsetX = 0, offsetY = 0;
+        function dragStart(e, id) {
+            if(e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('.notepad-textarea') || e.target.closest('.music-dashboard')) return;
+            activeDragWin = document.getElementById(id);
+            document.querySelectorAll('.app-window').forEach(w => w.style.zIndex = "10"); activeDragWin.style.zIndex = "100";
+            offsetX = e.clientX - activeDragWin.offsetLeft; offsetY = e.clientY - activeDragWin.offsetTop;
+            document.addEventListener('mousemove', dragMove); document.addEventListener('mouseup', dragStop);
+        }
+        function dragMove(e) { if (!activeDragWin) return; activeDragWin.style.left = (e.clientX - offsetX) + 'px'; activeDragWin.style.top = (e.clientY - offsetY) + 'px'; }
+        function dragStop() { activeDragWin = null; document.removeEventListener('mousemove', dragMove); document.removeEventListener('mouseup', dragStop); }
+        
+        function openWindow(id) { const win = document.getElementById(id); win.classList.remove('hidden'); document.querySelectorAll('.app-window').forEach(w => w.style.zIndex = "10"); win.style.zIndex = "100"; }
+        function closeWindow(id) { document.getElementById(id).classList.add('hidden'); }
+        function wipeLocalStorageMaster() { localStorage.clear(); location.reload(); }
+
+        function updateClock() {
+            const now = new Date(); document.getElementById('clockDisplay').innerText = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+        }
+        setInterval(updateClock, 1000); updateClock();
+        setupMusicTrackPads(); auditSystemAccessState(); runVisualizerUpdate();
+
+        // Canvas Glitch Render Background Pass
+        const canvas = document.getElementById('vhsCanvas'); const ctx = canvas.getContext('2d'); let globalTimer = 0;
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas); resizeCanvas();
+        function processAnalogVhsPass() {
+            globalTimer++; ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const imgData = ctx.createImageData(canvas.width, canvas.height); const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) { if (Math.random() < 0.04) { let noise = Math.random() * 140 + 115; d[i] = noise; d[i+1] = noise; d[i+2] = noise; d[i+3] = 25; } }
+            ctx.putImageData(imgData, 0, 0);
+            let lineY = (globalTimer * 1) % (canvas.height + 40) - 20;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.08)'; ctx.fillRect(0, lineY, canvas.width, 5);
+            requestAnimationFrame(processAnalogVhsPass);
+        }
+        processAnalogVhsPass();
+    </script>
+</body>
+</html>
